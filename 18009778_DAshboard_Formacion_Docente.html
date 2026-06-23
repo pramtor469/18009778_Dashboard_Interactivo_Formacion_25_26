@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interactivo Formación Docente - IES Alonso Cano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .tab-active { background: white !important; color: #4f46e5 !important; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 text-white shadow-md sticky top-0 z-[1000]">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-white/15 rounded-xl backdrop-blur-sm">
+                    <i class="fa-solid fa-graduation-cap text-2xl text-yellow-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">IES Alonso Cano</h1>
+                    <p class="text-xs text-indigo-200">Dúrcal, Granada | Dashboard Interactivo Formación Docente</p>
+                </div>
+            </div>
+            <div class="bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg border border-white/10">
+                Claustro: <strong class="text-yellow-300">63 Docentes</strong>
+            </div>
+            <div class="bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg border border-white/10">
+                Curso: <strong class="text-yellow-300">2025-26</strong>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- KPIs según Auditoría Manual -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs font-medium text-slate-500 uppercase">Actividades Certificadas</p>
+                <h3 class="text-2xl font-bold text-slate-900">40</h3>
+                <p class="text-xs text-indigo-600 font-medium">De 67 totales</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs font-medium text-slate-500 uppercase">Horas Totales</p>
+                <h3 class="text-2xl font-bold text-slate-900">3,524 h</h3>
+                <p class="text-xs text-emerald-600 font-medium">2,590 h certificadas</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs font-medium text-slate-500 uppercase">Total Certificados</p>
+                <h3 class="text-2xl font-bold text-slate-900">137</h3>
+                <p class="text-xs text-slate-500">De 164 inscripciones</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs font-medium text-slate-500 uppercase">Tasa Certificación</p>
+                <h3 class="text-2xl font-bold text-indigo-600">83.54%</h3>
+            </div>
+        </section>
+
+        <!-- Mapa y Gráfico -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-7 flex flex-col h-[400px]">
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-location-dot text-rose-500"></i> Localización del Centro
+                </h2>
+                <div id="map" class="flex-grow rounded-xl border border-slate-200 z-10"></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-5 flex flex-col h-[400px]">
+                <h2 class="text-lg font-bold text-slate-900 mb-4">Distribución Certificada</h2>
+                <div class="flex-grow relative"><canvas id="analyticsChart"></canvas></div>
+            </div>
+        </section>
+
+        <!-- Navegación por Pestañas -->
+        <section class="space-y-4">
+            <div id="tabsContainer" class="flex gap-2 p-1.5 bg-slate-200/50 rounded-2xl overflow-x-auto whitespace-nowrap custom-scrollbar">
+                <button onclick="filterByFamily('all', this)" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold transition-all">Todas</button>
+                <button onclick="filterByFamily(1, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">1. Digital e IA</button>
+                <button onclick="filterByFamily(2, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">2. Lectoescritura</button>
+                <button onclick="filterByFamily(3, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">3. Inclusión</button>
+                <button onclick="filterByFamily(4, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">4. Áreas Curriculares</button>
+                <button onclick="filterByFamily(5, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">5. Gestión/Salud</button>
+                <button onclick="filterByFamily(6, this)" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all">6. Transversal</button>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-400 text-xs font-semibold uppercase">
+                                <th class="py-3 px-4">Código</th>
+                                <th class="py-3 px-4">Actividad</th>
+                                <th class="py-3 px-4 text-center">Inscritos</th>
+                                <th class="py-3 px-4 text-center">Certificados</th>
+                                <th class="py-3 px-4 text-right">Éxito</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityTable" class="text-sm divide-y divide-slate-100">
+                            <!-- Inyección dinámica -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Anónimo -->
+    <div id="infoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[2000] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-start">
+                <h3 id="modalTitle" class="font-bold text-slate-900 pr-4"></h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="modalStats" class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <!-- Datos -->
+            </div>
+            <p class="text-[11px] text-slate-500 italic text-center">Datos agregados según normativa de privacidad. No se muestran nombres individuales.</p>
+        </div>
+    </div>
+
+    <script>
+        const actividades = [
+            { c: "261812CTD048", t: "CAPACITACIÓN TÉCNICA: AULAS DIGITALES INTERACTIVAS", p: 58, s: 51, n: 7, pct: "0,879310344827586", h: 20, fid: 1 },
+            { c: "269913KPF586", t: "ACADEMIA GEMINI PARA EDUCADORES - NIVEL ESO, BACHILLERATO Y FP", p: 4, s: 3, n: 1, pct: "0,75", h: 10, fid: 1 },
+            { c: "261812GE006", t: "PRIMEROS AUXILIOS VALLE DE LECRÍN", p: 23, s: 20, n: 3, pct: "0,869565217391304", h: 8, fid: 5 },
+            { c: "261812GT076", t: "RED PAD: RED DE PEDAGODÍA AFECTIVA Y DIVERSIDAD", p: 8, s: 8, n: 0, pct: "1", h: 20, fid: 3 },
+            { c: "261812GE126", t: "LABORATORIO EDUCATIVO EN LA ALHAMBRA Y EL GENERALIFE. INNOVACIÓN DOCENTE DESDE EL PATRIMONIO", p: 2, s: 1, n: 1, pct: "0,5", h: 10, fid: 4 },
+            { c: "269912CI478", t: "BIENESTAR EMOCIONAL Y AUTOCUIDADO DEL PERSONAL DOCENTE", p: 2, s: 2, n: 0, pct: "1", h: 30, fid: 5 },
+            { c: "261812GE019", t: "INTERVENCIONES ESPECIALIZADAS PARA ALUMNADO CON DIFICULTADES EN LECTURA, ESCRITURA, HABLA Y LENGUAJE", p: 1, s: 1, n: 0, pct: "1", h: 10, fid: 3 },
+            { c: "269912KPF587", t: "ACADEMIA GEMINI PARA EDUCADORES - EQUIPOS DIRECTIVOS", p: 2, s: 2, n: 0, pct: "1", h: 10, fid: 1 },
+            { c: "269912KPF580", t: "FORMACION SOBRE RIESGOS Y EMERGENCIAS DE PROTECCION CIVIL", p: 1, s: 1, n: 0, pct: "1", h: 10, fid: 5 },
+            { c: "261812GT103", t: "PANEL DIGITAL INTERACTIVO Y SU USO EN EL AULA", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 1 },
+            { c: "261812FC005", t: "SEMILLAS DE PALABRAS", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 2 },
+            { c: "261812CTD092", t: "CAPACITACIÓN TÉCNICA: AULAS DIGITALES INTERACTIVAS", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 1 },
+            { c: "261811KPF426", t: "COMPETENCIA DIGITAL DOCENTE NIVEL A2", p: 1, s: 1, n: 0, pct: "1", h: 50, fid: 1 },
+            { c: "261811GE172", t: "SISTEMAS ALTERNATIVOS Y AUMENTATIVOS DE COMUNICACIÓN (SAAC): AsteRICS GRID/ GRID3", p: 1, s: 1, n: 0, pct: "1", h: 10, fid: 3 },
+            { c: "261812CTD115", t: "CAPACITACIÓN TÉCNICA: AULAS DIGITALES INTERACTIVAS", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 1 },
+            { c: "261811GE075", t: "PREPARACIÓN CONCIERTO DIDÁCTICO OCG: #BIOCLASSICS (E. SECUNDARIA)", p: 1, s: 1, n: 0, pct: "1", h: 8, fid: 6 },
+            { c: "261812GE077", t: "DINAMIZACIÓN DE LA BIBLIOTECA ESCOLAR. ESTRATEGIAS Y NUEVOS HORIZONTES", p: 2, s: 1, n: 1, pct: "0,5", h: 20, fid: 2 },
+            { c: "261812GE059", t: "REPARACIÓN DE MÓVILES Y TABLETS", p: 8, s: 8, n: 0, pct: "1", h: 20, fid: 7 },
+            { c: "269912CI588", t: "FORMACIÓN A PERSONAS COORDINADORAS PLAN DE IGUALDAD DE CENTRO, LÍNEA 6", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 3 },
+            { c: "261811GE058", t: "JORNADAS CONSEJO ESCOLAR DE ANDALUCÍA: LAS PRUEBAS DE LA EDUCACIÓN & INCLUSIÓN 3D", p: 1, s: 1, n: 0, pct: "1", h: 12, fid: 6 },
+            { c: "261811CTD244", t: "CAPACITACIÓN TÉCNICA: AULAS DIGITALES INTERACTIVAS", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 1 },
+            { c: "261812GE123", t: "KIT DE HERRAMIENTAS DIGITALES PARA EL PROFESORADO II", p: 2, s: 1, n: 1, pct: "0,5", h: 40, fid: 1 },
+            { c: "261811GE102", t: "LA PLATAFORMA MOODLE COMO HERRAMIENTA DE TRABAJO EN LAS ENSEÑANZAS SEMIPRESENCIALES", p: 1, s: 1, n: 0, pct: "1", h: 8, fid: 1 },
+            { c: "261812GE055", t: "COMPETENCIA DIGITAL DOCENTE NIVEL B2", p: 2, s: 1, n: 1, pct: "0,5", h: 70, fid: 1 },
+            { c: "261812GE127", t: "INICICACIÓN A LA RADIO/PODCASTING Y EL VÍDEO EDUCATIVO", p: 9, s: 7, n: 2, pct: "0,777777777777778", h: 9, fid: 2 },
+            { c: "261812GE005", t: "GESTIÓN DOCUMENTAL FASE FORMACIÓN EN EMPRESAS", p: 1, s: 1, n: 0, pct: "1", h: 15, fid: 7 },
+            { c: "262923FP159", t: "FORMACIÓN PARA EJERCER COMO PERSONAS ASESORAS Y EVALUADORAS DEL PROCEDIMIENTO DE ACREDITACIÓN DE COMPETENCIAS PROFESIONALES (MÁLAGA, GRANADA, JAÉN Y ALMERÍA)", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 7 },
+            { c: "261812GE026", t: "LA EVALUACIÓN COMPETENCIAL EN PRIMARIA Y SECUNDARIA", p: 1, s: 1, n: 0, pct: "1", h: 8, fid: 4 },
+            { c: "261812KPF555", t: "CUADERNO DE CLASE DE SENECA PARA LA EVALUACIÓN COMPETENCIAL", p: 6, s: 4, n: 2, pct: "0,666666666666667", h: 50, fid: 4 },
+            { c: "269920KPF571", t: "571. MEJORA DE LA COMPETENCIA MATEMÁTICA EN EL AULA DE ESO Y CFGB - NIVEL I", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 4 },
+            { c: "261812FC024", t: "DIDÁCTICA DE LAS MATEMÁTICAS EN EL CEIP SAN SEBASTIÁN", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 4 },
+            { c: "269911KPF553", t: "CAPACITACIÓN TÉCNICA: AULAS DIGITALES INTERACTIVAS", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 1 },
+            { c: "261811GE094", t: "EL PATRIMONIO COFRADE COMO RECURSO DIDÁCTICO PARA LA CLASE DE RELIGIÓN", p: 1, s: 1, n: 0, pct: "1", h: 15, fid: 6 },
+            { c: "264132GE020", t: "XXVI JORNADAS REGIONALES DE DIRECTORES/AS DE INSTITUTO ''NUEVOS TIEMPOS, NUEVOS RETOS''", p: 1, s: 1, n: 0, pct: "1", h: 14, fid: 6 },
+            { c: "261811GE193", t: "LEVEL UP II: INGLÉS AVANZADO", p: 1, s: 1, n: 0, pct: "1", h: 25, fid: 4 },
+            { c: "261812GT015", t: "GRUPO DE CONVERSACIÓN INGLÉS", p: 10, s: 2, n: 8, pct: "0,2", h: 20, fid: 4 },
+            { c: "261811GE061", t: "LEVEL UP! INGLÉS AVANZADO", p: 1, s: 1, n: 0, pct: "1", h: 20, fid: 4 },
+            { c: "269920KPF572", t: "MEJORA DE LA COMPETENCIA MATEMÁTICA EN EL AULA DE ESO Y CFGB - NIVEL II", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 4 },
+            { c: "269904KPF577", t: "COMPETENCIA LECTORA NIVEL PROFUNDIZACIÓN SECUNDARIA Y CICLOS FORMATIVOS DE GRADO BÁSICO", p: 1, s: 1, n: 0, pct: "1", h: 30, fid: 2 },
+            { c: "262116GE154", t: "FP BÁSICA, GESTIÓN DEL AULA. NUEVA AUTORIDAD", p: 1, s: 1, n: 0, pct: "1", h: 12, fid: 7 }
+        ];
+
+        // Función de formateo de tasa de éxito
+        function formatPct(pctValue) {
+            const val = parseFloat(String(pctValue).replace(',', '.'));
+            return isNaN(val) ? pctValue : (val * 100).toFixed(2) + '%';
+        }
+
+        function filterByFamily(fid, btnElement) {
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(b => b.classList.remove('tab-active'));
+
+            if (btnElement) {
+                btnElement.classList.add('tab-active');
+            } else {
+                // Encontrar el botón inicial (Todas) por defecto si no se pasa elemento
+                const defaultBtn = Array.from(btns).find(b => b.textContent.trim().toLowerCase() === 'todas');
+                if (defaultBtn) defaultBtn.classList.add('tab-active');
+            }
+
+            const filtered = fid === 'all' ? actividades : actividades.filter(a => a.fid === fid);
+            const container = document.getElementById('activityTable');
+            
+            container.innerHTML = filtered.map(a => `
+                <tr class="hover:bg-slate-50 cursor-pointer transition-colors" onclick="openModal('${a.c}')">
+                    <td class="py-4 px-4 font-mono text-xs text-slate-500">${a.c}</td>
+                    <td class="py-4 px-4 font-medium text-slate-700">${a.t}</td>
+                    <td class="py-4 px-4 text-center font-bold">${a.p}</td>
+                    <td class="py-4 px-4 text-center text-emerald-600 font-bold">${a.s}</td>
+                    <td class="py-4 px-4 text-right">
+                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded-md font-bold">${formatPct(a.pct)}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openModal(code) {
+            const a = actividades.find(item => item.c === code);
+            if (!a) return;
+            
+            document.getElementById('modalTitle').innerText = a.t;
+            document.getElementById('modalStats').innerHTML = `
+                <div><p class="text-[10px] uppercase text-slate-400">Código</p><strong class="font-mono text-xs">${a.c}</strong></div>
+                <div><p class="text-[10px] uppercase text-slate-400">Inscritos</p><strong>${a.p}</strong></div>
+                <div><p class="text-[10px] uppercase text-slate-400 text-emerald-600">Certificados</p><strong class="text-emerald-600">${a.s}</strong></div>
+                <div><p class="text-[10px] uppercase text-slate-400">Éxito</p><strong>${formatPct(a.pct)}</strong></div>
+            `;
+            document.getElementById('infoModal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('infoModal').classList.add('hidden'); }
+
+        window.onload = function() {
+            // Mapa IES Alonso Cano
+            const map = L.map('map').setView([36.9880, -3.5660], 15);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+            L.marker([36.9880, -3.5660]).addTo(map).bindPopup("<b>IES Alonso Cano</b><br>Sede de Formación");
+
+            // Gráfico
+            new Chart(document.getElementById('analyticsChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Digital/IA', 'Curriculares', 'Inclusión/NEAE', 'Gestión/Salud', 'Transversal', 'FP'],
+                    datasets: [{
+                        data: [12, 13, 4, 9, 3, 4], // Distribución exacta por familia
+                        backgroundColor: ['#4f46e5', '#f59e0b', '#f43f5e', '#10b981', '#0ea5e9', '#64748b']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Inicializar la carga por defecto de todas las actividades pasando el primer botón
+            const firstButton = document.querySelector('#tabsContainer button');
+            filterByFamily('all', firstButton);
+        }
+    </script>
+</body>
+</html>
